@@ -82,9 +82,9 @@ function Tool({
           >
             {step}
           </p>
-          <h3 className="text-white font-title text-[2.5rem] leading-10">
+          <h2 className="text-white font-title text-[2.5rem] leading-10">
             {name}
-          </h3>
+          </h2>
           <p className="text-gray-modern-100 font-sans text-xl font-bold leading-6">
             {tagline}
           </p>
@@ -140,14 +140,14 @@ function Note({ children }: { children: React.ReactNode }) {
 
 export default function ValidatorToolkit() {
   return (
-    <section id="toolkit" className="flex scroll-mt-24 flex-col gap-10">
+    <section id="toolkit" className="flex flex-col gap-10">
       <div className="mx-auto flex max-w-3xl flex-col gap-4 text-center">
-        <h2 className="text-white font-title leading-11 text-[40px] xs:text-[50px] sm:leading-12">
+        <h1 className="text-white font-title leading-11 text-[40px] xs:text-[50px] sm:leading-12">
           The Validator{" "}
           <span className="animate-gradient-flow" style={aquaGradient}>
             Toolkit
           </span>
-        </h2>
+        </h1>
         <p className="text-gray-modern-400 font-sans text-xl leading-6">
           Running a validator of your own? These are the tools we run ours
           with: set a server up, get it a snapshot, and get paged when it is in
@@ -202,7 +202,7 @@ export default function ValidatorToolkit() {
           description="A validator's RPC port serves a snapshot as a single stream, which is why a full one from a peer takes an hour or more. Our mirror keeps the latest mainnet full snapshot on Cloudflare and serves it with byte ranges, so it comes in as many pieces at once as you ask for."
           features={[
             "The latest mainnet-beta full snapshot, refreshed every 6 to 12 hours",
-            "Byte ranges honoured: aria2c or any parallel downloader works",
+            "Byte ranges honored: aria2c or any parallel downloader works",
             "A SHA-256 for every snapshot, to show the download arrived whole",
             "Open to anyone: no account, no key",
           ]}

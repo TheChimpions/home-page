@@ -30,7 +30,13 @@ const navigation: NavEntry[] = [
     ],
   },
   { label: "Treehouse Capital", href: "/treehouse-capital" },
-  { label: "Validator", href: "/validator" },
+  {
+    label: "Validator",
+    items: [
+      { label: "Stake with Us", href: "/validator" },
+      { label: "Validator Toolkit", href: "/validator/toolkit" },
+    ],
+  },
   { label: "Merch Store", href: "https://store.chimpions.co" },
 ];
 

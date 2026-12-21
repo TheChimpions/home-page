@@ -10,6 +10,7 @@ import {
 import { isEscrowOrProgramAccount } from "./program-accounts";
 import { CHIAO_TREASURY } from "./known-wallets";
 import { VALIDATOR_PUBKEY } from "./validator";
+import { computeUptime } from "./validator-uptime";
 import { COLLECTION_ADDRESS } from "./collection";
 import { resolveAssetImage } from "./asset-overrides";
 
@@ -293,20 +294,13 @@ interface RpcStakeAccount {
 interface VoteAccountsSnapshot {
   validator: VoteAccount;
   delinquent: boolean;
-  /** Best per-epoch vote credits earned by any validator, the uptime baseline. */
-  bestCreditsByEpoch: Map<number, number>;
+  /** Every vote account, current and delinquent: the baseline for uptime. */
+  cluster: VoteAccount[];
 }
 
 let cachedSnapshot: VoteAccountsSnapshot | null = null;
 let snapshotCachedAt = 0;
 const VOTE_ACCOUNT_TTL_MS = 10 * 60 * 1000;
-
-function creditsEarnedInEpoch(va: VoteAccount, epoch: number): number {
-  for (const [e, credits, previous] of va.epochCredits ?? []) {
-    if (e === epoch) return credits - previous;
-  }
-  return 0;
-}
 
 /**
  * Fetches every vote account in one call. VALIDATOR_PUBKEY may be either the
@@ -338,20 +332,10 @@ async function getVoteAccountsSnapshot(): Promise<VoteAccountsSnapshot | null> {
     return null;
   }
 
-  const bestCreditsByEpoch = new Map<number, number>();
-  for (const account of [...current, ...delinquent]) {
-    for (const [epoch, credits, previous] of account.epochCredits ?? []) {
-      const earned = credits - previous;
-      if (earned > (bestCreditsByEpoch.get(epoch) ?? 0)) {
-        bestCreditsByEpoch.set(epoch, earned);
-      }
-    }
-  }
-
   cachedSnapshot = {
     validator,
     delinquent: delinquent.some(matches),
-    bestCreditsByEpoch,
+    cluster: [...current, ...delinquent],
   };
   snapshotCachedAt = Date.now();
   console.log(
@@ -490,8 +474,6 @@ interface InflationReward {
 const SECONDS_PER_YEAR = 365.25 * 24 * 60 * 60;
 /** Only used if block times are unavailable; mainnet runs slightly slower. */
 const TARGET_SLOT_SECONDS = 0.4;
-/** Epochs of vote credits to average uptime over. */
-const UPTIME_EPOCHS = 4;
 /** Stake accounts sampled when measuring realized rewards. */
 const APY_SAMPLE_SIZE = 25;
 
@@ -661,23 +643,6 @@ async function fetchMevRate(
   return null;
 }
 
-/** Vote credits over the recent epochs, against the best validator's. */
-function computeUptime(snapshot: VoteAccountsSnapshot): number | null {
-  const epochs = (snapshot.validator.epochCredits ?? [])
-    .map(([epoch]) => epoch)
-    .slice(-UPTIME_EPOCHS);
-  if (epochs.length === 0) return null;
-
-  let earned = 0;
-  let best = 0;
-  for (const epoch of epochs) {
-    earned += creditsEarnedInEpoch(snapshot.validator, epoch);
-    best += snapshot.bestCreditsByEpoch.get(epoch) ?? 0;
-  }
-  if (best <= 0) return null;
-  return Math.min(100, (earned / best) * 100);
-}
-
 export async function fetchValidatorChainStats(): Promise<ValidatorChainStats | null> {
   if (process.env.NEXT_PHASE === "phase-production-build") return null;
 
@@ -713,7 +678,7 @@ export async function fetchValidatorChainStats(): Promise<ValidatorChainStats | 
 
   const stats: ValidatorChainStats = {
     commission: voteAccountCommissionPercent(snapshot.validator),
-    uptime: computeUptime(snapshot),
+    uptime: computeUptime(snapshot.validator, snapshot.cluster),
     apyEstimate,
     stakingApy,
     mevApy,
