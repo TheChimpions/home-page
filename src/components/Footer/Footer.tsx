@@ -11,6 +11,7 @@ const chimpionsLinks = [
   { label: "The Treehouse", href: "/the-treehouse" },
   { label: "Treehouse Capital", href: "/treehouse-capital" },
   { label: "Validator", href: "/validator" },
+  { label: "Validator Toolkit", href: "/validator/toolkit" },
 ];
 
 export default function Footer() {

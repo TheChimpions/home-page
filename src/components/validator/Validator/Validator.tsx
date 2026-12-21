@@ -1,11 +1,11 @@
 import Image from "next/image";
+import Link from "next/link";
 import ValidatorHero from "../Hero/ValidatorHero";
 import ValidatorLiveStats from "../LiveStats/ValidatorLiveStats";
 import ValidatorHowItWorks from "../HowItWorks/ValidatorHowItWorks";
 import ValidatorWhyStake from "../WhyStake/ValidatorWhyStake";
 import ValidatorDefiIntegration from "../DefiIntegration/ValidatorDefiIntegration";
 import ValidatorHowToDelegate from "../HowToDelegate/ValidatorHowToDelegate";
-import ValidatorPerch from "../Perch/ValidatorPerch";
 
 export default function Validator() {
   return (
@@ -46,7 +46,15 @@ export default function Validator() {
         <ValidatorWhyStake />
         <ValidatorDefiIntegration />
         <ValidatorHowToDelegate />
-        <ValidatorPerch />
+        <p className="text-center text-gray-modern-400 font-sans text-xl leading-6">
+          Running a validator of your own?{" "}
+          <Link
+            href="/validator/toolkit"
+            className="text-gray-modern-50 underline underline-offset-2 decoration-gray-modern-400 transition-colors hover:text-gold-500 hover:decoration-gold-500"
+          >
+            See the tools we run ours with →
+          </Link>
+        </p>
       </div>
     </section>
   );
