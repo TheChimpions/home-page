@@ -1,6 +1,6 @@
 import { inngest } from "./client";
 import { runFullEnrichment, runProvenanceEnrichment } from "@/lib/solana-nft";
-import { connection } from "@/lib/connection";
+import { getServerConnection } from "@/lib/server-connection";
 import { fetchSwapEvents } from "@/lib/grail-grove/swap-events";
 import { announceSwap } from "@/lib/grail-grove/announce";
 
@@ -56,7 +56,7 @@ export const announceGrailGroveSwap = inngest.createFunction(
   async ({ event, step }) => {
     const signature = event.data.signature as string;
     const swaps = await step.run("decode", () =>
-      fetchSwapEvents(connection, signature),
+      fetchSwapEvents(getServerConnection(), signature),
     );
     let announced = 0;
     for (const [i, swap] of swaps.entries()) {

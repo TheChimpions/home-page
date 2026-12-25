@@ -2,11 +2,10 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { PublicKey } from "@solana/web3.js";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { InfoPanel, InfoPanelProps } from "./InfoPanel";
 import { ConnectWalletButton } from "./ConnectWalletButton";
 import { TokenInputBlock } from "./TokenInputBlock";
-import { connection } from "@/lib/connection";
 import { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { TriangleAlert } from "lucide-react";
 import { getSanctumTokens } from "@/utils/getSanctumTokens";
@@ -19,6 +18,7 @@ const MAX_DECIMALS = 9;
 
 export default function StakeTerminal() {
   const { publicKey } = useWallet();
+  const { connection } = useConnection();
   const [tokenList, setTokenList] = useState<Token[]>([]);
   const [selectedToken, setSelectedToken] = useState<Token | null>(null);
   const [amount, setAmount] = useState("");
@@ -119,7 +119,7 @@ export default function StakeTerminal() {
     } finally {
       setIsRefreshingBalances(false);
     }
-  }, [publicKey, selectedToken, isReversed]);
+  }, [connection, publicKey, selectedToken, isReversed]);
 
   const handleStakeComplete = useCallback(async () => {
     setAmount("");
@@ -370,7 +370,7 @@ export default function StakeTerminal() {
       }
     }
     fetchTokens();
-  }, [publicKey]);
+  }, [connection, publicKey]);
 
   useEffect(() => {
     if (publicKey) {

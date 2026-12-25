@@ -10,6 +10,7 @@ import {
   type SwapConfig,
   type SwapListing,
 } from "@/lib/chimp-swap";
+import { confirmSignature } from "@/lib/confirm-signature";
 import type { ChimpListing, MyChimp } from "@/types/listing";
 
 export const swapKeys = {
@@ -96,15 +97,9 @@ export function useSendAndConfirm() {
       const signature = await sendTransaction(tx, connection, {
         preflightCommitment: "confirmed",
       });
-      const result = await connection.confirmTransaction(
-        { signature, ...latest },
-        "confirmed",
-      );
-      if (result.value.err) {
-        throw new Error(
-          `Transaction ${signature} failed: ${JSON.stringify(result.value.err)}`,
-        );
-      }
+      await confirmSignature(connection, signature, {
+        lastValidBlockHeight: latest.lastValidBlockHeight,
+      });
       return signature;
     },
     [connection, sendTransaction],

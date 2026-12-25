@@ -21,8 +21,7 @@ const TREASURY_MULTISIG = CHIAO_TREASURY;
 const TREASURY_CACHE_SECONDS = 24 * 60 * 60;
 const TREASURY_USD_FALLBACK = 140000;
 
-const HELIUS_API_KEY =
-  process.env.HELIUS_API_KEY || process.env.NEXT_PUBLIC_HELIUS_API_KEY;
+const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
 
 export interface MEStats {
   floorPrice: number | null;

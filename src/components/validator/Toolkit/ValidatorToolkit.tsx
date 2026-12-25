@@ -155,6 +155,20 @@ export default function ValidatorToolkit() {
         </p>
       </div>
 
+      <aside
+        aria-label="Disclaimer"
+        className="mx-auto w-full max-w-3xl rounded-sm border border-gold-500/40 bg-gold-500/5 px-5 py-4 text-center"
+      >
+        <p className="text-gray-modern-200 font-sans text-lg leading-6">
+          <span className="font-bold text-gold-500">Use at your own risk.</span>{" "}
+          These tools are provided as is, with no warranty. The Chimpions
+          accept no responsibility for mistakes in them, for their misuse, or
+          for any loss that follows, including downtime, lost stake or lost
+          rewards. Read the code and verify everything before you trust it
+          with a validator.
+        </p>
+      </aside>
+
       <FadeUp>
         <Tool
           step="Set up"

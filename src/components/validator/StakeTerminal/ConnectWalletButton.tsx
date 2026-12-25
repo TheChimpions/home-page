@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import toast from "react-hot-toast";
-import { connection } from "@/lib/connection";
 import { swapChimpSolFromJupiter } from "@/lib/transactions/staking";
 import { showSwapToast } from "./ShowSwapToast";
 import { XCircle, Loader2, Coins, Wallet, Fingerprint } from "lucide-react";
@@ -26,6 +25,7 @@ export function ConnectWalletButton({
   onStakeComplete,
 }: ConnectWalletButtonProps) {
   const { publicKey, connected, connecting, sendTransaction } = useWallet();
+  const { connection } = useConnection();
   const { setVisible } = useWalletModal();
   const [mounted, setMounted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);

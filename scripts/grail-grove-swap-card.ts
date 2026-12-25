@@ -6,8 +6,9 @@
  *   pnpm swap-card <signature> --announce       # also posts to Discord
  *
  * Reads .env.local; variables already set in the shell win, so point it at
- * mainnet with NEXT_PUBLIC_HELIUS_RPC / NEXT_PUBLIC_CHIMP_SWAP_PROGRAM_ID /
- * NEXT_PUBLIC_SOLANA_CLUSTER when .env.local is set up for devnet.
+ * mainnet with NEXT_PUBLIC_CHIMP_SWAP_PROGRAM_ID / NEXT_PUBLIC_SOLANA_CLUSTER
+ * when .env.local is set up for devnet. The RPC is Helius on that cluster,
+ * with HELIUS_API_KEY.
  */
 import { writeFile } from "node:fs/promises";
 
@@ -32,14 +33,14 @@ async function main() {
   }
 
   // Imported after loadEnv so module-level env reads see .env.local.
-  const { Connection } = await import("@solana/web3.js");
+  const { getServerConnection } = await import("../src/lib/server-connection");
   const { fetchSwapEvents } = await import("../src/lib/grail-grove/swap-events");
   const { announceSwap, describeSwap, loadSwapCardData } = await import(
     "../src/lib/grail-grove/announce"
   );
   const { renderSwapCard } = await import("../src/lib/grail-grove/swap-card");
 
-  const connection = new Connection(process.env.NEXT_PUBLIC_HELIUS_RPC!, "confirmed");
+  const connection = getServerConnection();
   const swaps = await fetchSwapEvents(connection, signature);
   if (swaps.length === 0) {
     console.log("No Grail Grove swap in that transaction.");

@@ -1,4 +1,5 @@
 import { Connection, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { confirmSignature } from "@/lib/confirm-signature";
 
 type QuoteResponse = {
   inputMint: string;
@@ -53,7 +54,7 @@ export async function swapChimpSolFromJupiter(
   );
 
   const signature = await signAndSendTransaction(transaction);
-  await connection.confirmTransaction(signature, "confirmed");
+  await confirmSignature(connection, signature);
 
   return signature;
 }
