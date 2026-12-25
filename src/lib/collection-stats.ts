@@ -147,9 +147,12 @@ export async function fetchHolderStats(): Promise<HolderStats> {
 
 const HOLDER_COUNTS_TTL_SECONDS = 30 * 24 * 60 * 60;
 
+// Throws when there are no holders to give, so that a failed lookup is not
+// stored for 30 days (see cachedAssemble in solana-nft.ts, where one was).
 const cachedHolderAssets = unstable_cache(
   async (): Promise<[string, HolderNFT[]][]> => {
     const m = await fetchHolderAssets();
+    if (m.size === 0) throw new Error("No holder assets returned");
     return Array.from(m.entries());
   },
   ["holder-assets-v2"],
@@ -168,9 +171,12 @@ export async function fetchHoldersWithProfiles(
 
 async function assembleHoldersWithProfiles(): Promise<HolderProfile[]> {
   const t0 = Date.now();
-  const assetEntries = await cachedHolderAssets();
-  if (assetEntries.length === 0) {
-    console.warn("[holders] fetchHolderAssets returned empty");
+  let assetEntries: [string, HolderNFT[]][];
+  try {
+    assetEntries = await cachedHolderAssets();
+  } catch (error) {
+    // Not cached: the next request asks again.
+    console.warn("[holders] no holder assets:", error);
     return [];
   }
   const assetsByWallet = new Map(assetEntries);

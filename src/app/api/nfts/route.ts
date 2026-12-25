@@ -53,7 +53,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(response, {
       headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        // An empty collection means the lookup failed: do not let the CDN
+        // keep serving that after it recovers.
+        "Cache-Control":
+          allNFTs.length === 0
+            ? "no-store"
+            : "public, s-maxage=300, stale-while-revalidate=600",
       },
     });
   } catch (error) {

@@ -53,9 +53,13 @@ const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
 
 const ASSEMBLY_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 
+// assembleAllNFTs throws when it has no collection to give, and a call that
+// throws is not stored. It used to return [] on any failure, so the day the
+// Helius key was revoked an empty collection was cached for 30 days and the
+// gallery stayed empty after the key was replaced. v6 drops that entry.
 const cachedAssemble = unstable_cache(
   () => assembleAllNFTs(),
-  ["chimpions-assembly-v5"],
+  ["chimpions-assembly-v6"],
   { revalidate: ASSEMBLY_TTL_SECONDS, tags: ["chimpions-assembly"] },
 );
 
@@ -64,148 +68,152 @@ export async function fetchAllChimpions(): Promise<ChimpionMetadata[]> {
     console.log("[cache] build phase: returning []");
     return [];
   }
-  const skeleton = await cachedAssemble();
+  let skeleton: ChimpionMetadata[];
+  try {
+    skeleton = await cachedAssemble();
+  } catch (error) {
+    // Not cached: the next request asks Helius again.
+    console.error("[cache] assembly error:", error);
+    return [];
+  }
   const nfts = skeleton.map((n) => ({ ...n }));
   await applyEnrichmentFromCache(nfts);
   return nfts;
 }
 
+/** The whole collection from Helius. Throws rather than return an empty one. */
 async function assembleAllNFTs(): Promise<ChimpionMetadata[]> {
   const t0 = Date.now();
-  try {
-    console.log(`[helius] fetching getAssetsByGroup (${COLLECTION_ADDRESS})`);
+  console.log(`[helius] fetching getAssetsByGroup (${COLLECTION_ADDRESS})`);
 
-    if (!HELIUS_API_KEY) {
-      throw new Error("HELIUS_API_KEY is not configured in .env.local");
-    }
-
-    const url = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}`;
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: "the-chimpions",
-        method: "getAssetsByGroup",
-        params: {
-          groupKey: "collection",
-          groupValue: COLLECTION_ADDRESS,
-          limit: 1000,
-          page: 1,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Helius API error: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const data = await response.json();
-
-    if (data.error) {
-      throw new Error(`Helius API error: ${JSON.stringify(data.error)}`);
-    }
-
-    const assets = data.result?.items || [];
-    console.log(
-      `[helius] returned ${assets.length} assets in ${Date.now() - t0}ms`,
-    );
-
-    if (assets.length === 0) {
-      console.warn("[helius] no NFTs found — collection address may be wrong");
-      return [];
-    }
-
-    const nftsPromises = (assets as HeliusAsset[]).map(async (asset, index) => {
-      try {
-        const metadata = asset.content?.metadata;
-        const jsonUri = asset.content?.json_uri;
-
-        let fullMetadata: HeliusAssetMetadata | undefined = metadata;
-        if (
-          jsonUri &&
-          (!metadata?.attributes || metadata.attributes.length === 0)
-        ) {
-          try {
-            const metaResponse = await fetch(jsonUri);
-            if (metaResponse.ok) {
-              fullMetadata = await metaResponse.json();
-            }
-          } catch (err) {
-            console.warn(`Failed to fetch metadata from ${jsonUri}:`, err);
-          }
-        }
-
-        const attributes =
-          fullMetadata?.attributes || asset.content?.metadata?.attributes || [];
-
-        const tribe = getAttribute(attributes, "Tribe");
-        const type = getAttribute(attributes, "Type");
-        const artists = getArtists(attributes).join(", ");
-
-        const files = asset.content?.files || [];
-        const gifFile = files.find(
-          (f) => f.mime === "image/gif" || f.cdn_uri?.includes(".gif"),
-        );
-
-        const image = resolveAssetImage(
-          asset.id,
-          fullMetadata?.animation_url ||
-            gifFile?.cdn_uri ||
-            gifFile?.uri ||
-            asset.content?.links?.image ||
-            fullMetadata?.image ||
-            files[0]?.cdn_uri ||
-            files[0]?.uri ||
-            "",
-        );
-
-        return {
-          tokenId: index + 1,
-          mint: asset.id,
-          name:
-            fullMetadata?.name || metadata?.name || `Chimpion #${index + 1}`,
-          image,
-          animationUrl: resolveAssetImage(
-            asset.id,
-            fullMetadata?.animation_url || image,
-          ),
-          attributes,
-          tribe: tribe || "Unknown",
-          type: type || "1/1",
-          artist: artists || "Unknown",
-          holder: asset.ownership?.owner || "Unknown",
-        };
-      } catch (error) {
-        console.error(`Error processing NFT ${index}:`, error);
-        return null;
-      }
-    });
-
-    const nfts = (await Promise.all(nftsPromises)).filter(
-      (nft) => nft !== null,
-    ) as ChimpionMetadata[];
-
-    nfts.sort((a, b) => a.name.localeCompare(b.name));
-
-    nfts.forEach((nft, index) => {
-      nft.tokenId = index + 1;
-    });
-
-    console.log(
-      `[helius] assembled ${nfts.length} NFT skeletons in ${Date.now() - t0}ms (no enrichment — applied per-request)`,
-    );
-
-    return nfts;
-  } catch (error) {
-    console.error("[cache] assembly error:", error);
-    return [];
+  if (!HELIUS_API_KEY) {
+    throw new Error("HELIUS_API_KEY is not configured in .env.local");
   }
+
+  const url = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: "the-chimpions",
+      method: "getAssetsByGroup",
+      params: {
+        groupKey: "collection",
+        groupValue: COLLECTION_ADDRESS,
+        limit: 1000,
+        page: 1,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Helius API error: ${response.status} ${response.statusText}`,
+    );
+  }
+
+  const data = await response.json();
+
+  if (data.error) {
+    throw new Error(`Helius API error: ${JSON.stringify(data.error)}`);
+  }
+
+  const assets = data.result?.items || [];
+  console.log(
+    `[helius] returned ${assets.length} assets in ${Date.now() - t0}ms`,
+  );
+
+  if (assets.length === 0) {
+    throw new Error(
+      `Helius returned no assets for collection ${COLLECTION_ADDRESS}`,
+    );
+  }
+
+  const nftsPromises = (assets as HeliusAsset[]).map(async (asset, index) => {
+    try {
+      const metadata = asset.content?.metadata;
+      const jsonUri = asset.content?.json_uri;
+
+      let fullMetadata: HeliusAssetMetadata | undefined = metadata;
+      if (
+        jsonUri &&
+        (!metadata?.attributes || metadata.attributes.length === 0)
+      ) {
+        try {
+          const metaResponse = await fetch(jsonUri);
+          if (metaResponse.ok) {
+            fullMetadata = await metaResponse.json();
+          }
+        } catch (err) {
+          console.warn(`Failed to fetch metadata from ${jsonUri}:`, err);
+        }
+      }
+
+      const attributes =
+        fullMetadata?.attributes || asset.content?.metadata?.attributes || [];
+
+      const tribe = getAttribute(attributes, "Tribe");
+      const type = getAttribute(attributes, "Type");
+      const artists = getArtists(attributes).join(", ");
+
+      const files = asset.content?.files || [];
+      const gifFile = files.find(
+        (f) => f.mime === "image/gif" || f.cdn_uri?.includes(".gif"),
+      );
+
+      const image = resolveAssetImage(
+        asset.id,
+        fullMetadata?.animation_url ||
+          gifFile?.cdn_uri ||
+          gifFile?.uri ||
+          asset.content?.links?.image ||
+          fullMetadata?.image ||
+          files[0]?.cdn_uri ||
+          files[0]?.uri ||
+          "",
+      );
+
+      return {
+        tokenId: index + 1,
+        mint: asset.id,
+        name:
+          fullMetadata?.name || metadata?.name || `Chimpion #${index + 1}`,
+        image,
+        animationUrl: resolveAssetImage(
+          asset.id,
+          fullMetadata?.animation_url || image,
+        ),
+        attributes,
+        tribe: tribe || "Unknown",
+        type: type || "1/1",
+        artist: artists || "Unknown",
+        holder: asset.ownership?.owner || "Unknown",
+      };
+    } catch (error) {
+      console.error(`Error processing NFT ${index}:`, error);
+      return null;
+    }
+  });
+
+  const nfts = (await Promise.all(nftsPromises)).filter(
+    (nft) => nft !== null,
+  ) as ChimpionMetadata[];
+
+  nfts.sort((a, b) => a.name.localeCompare(b.name));
+
+  nfts.forEach((nft, index) => {
+    nft.tokenId = index + 1;
+  });
+
+  console.log(
+    `[helius] assembled ${nfts.length} NFT skeletons in ${Date.now() - t0}ms (no enrichment — applied per-request)`,
+  );
+
+  return nfts;
 }
 
 export async function getCacheSnapshot(): Promise<{
