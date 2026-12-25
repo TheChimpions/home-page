@@ -1,6 +1,5 @@
 "use client";
 
-import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
 import {
   ConnectionProvider,
   WalletProvider,
@@ -12,24 +11,19 @@ import {
   TorusWalletAdapter,
   LedgerWalletAdapter,
 } from "@solana/wallet-adapter-wallets";
-import { clusterApiUrl } from "@solana/web3.js";
 import { type ReactNode, useMemo } from "react";
+import { clientRpcEndpoint } from "@/lib/rpc-endpoint";
 
 import "@solana/wallet-adapter-react-ui/styles.css";
 
 interface SolanaProviderProps {
   children: ReactNode;
-  network?: WalletAdapterNetwork;
 }
 
-export function SolanaProvider({
-  children,
-  network = WalletAdapterNetwork.Mainnet,
-}: SolanaProviderProps) {
-  const endpoint = useMemo(
-    () => process.env.NEXT_PUBLIC_HELIUS_RPC || clusterApiUrl(network),
-    [network]
-  );
+export function SolanaProvider({ children }: SolanaProviderProps) {
+  // The site's own proxy, not the provider: a provider URL carries its key,
+  // and anything a browser is given is public.
+  const endpoint = useMemo(() => clientRpcEndpoint(), []);
 
   const wallets = useMemo(
     () => [

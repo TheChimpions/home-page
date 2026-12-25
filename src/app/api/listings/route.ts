@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { connection } from "@/lib/connection";
+import { getServerConnection } from "@/lib/server-connection";
 import { fetchAllSwapListings } from "@/lib/chimp-swap/accounts";
 import {
   toChimpListings,
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /** Every open Grail Grove listing, newest first, with name/art/traits. */
 export async function GET() {
   try {
-    const listings = await fetchAllSwapListings(connection);
+    const listings = await fetchAllSwapListings(getServerConnection());
     if (listings.length === 0) {
       return NextResponse.json([], { headers: cacheHeaders });
     }
